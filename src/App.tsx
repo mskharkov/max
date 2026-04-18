@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { applyTheme, getInitialTheme, THEME_STORAGE_KEY, type Theme } from './theme'
 
 type Language = 'pl' | 'ua' | 'ru' | 'en'
 
@@ -1223,6 +1224,7 @@ const proofPoints = ['Polska', 'Niemcy', 'Europa usług lokalnych'] as const
 
 function App() {
   const [language, setLanguage] = useState<Language>('pl')
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme())
   const [activeIndex, setActiveIndex] = useState(2)
   const [activeNicheIndex, setActiveNicheIndex] = useState(0)
   const [openFaqIndex, setOpenFaqIndex] = useState(0)
@@ -1246,7 +1248,16 @@ function App() {
   const nicheItems = nicheShowcases[language]
   const activeNiche = nicheItems[activeNicheIndex]
   const currentFaqItems = faqItems[language]
-  const legalCopy = {
+  const legalCopy: {
+    cookiesTitle: string
+    cookiesText: string
+    accept: string
+    privacy: string
+    footerText: string
+    rights: string
+    privacyTitle: string
+    themeToggle?: string
+  } = {
     pl: {
       cookiesTitle: 'Ta strona używa plików cookie',
       cookiesText: 'Używamy podstawowych cookies dla działania strony oraz formularzy kontaktowych. Możesz zaakceptować ich użycie, aby korzystać z witryny zgodnie z wymaganiami UE.',
@@ -1282,8 +1293,24 @@ function App() {
       footerText: 'Landing pages for local service businesses in Poland and Europe.',
       rights: 'All rights reserved.',
       privacyTitle: 'Privacy policy',
+      themeToggle: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
     },
   }[language]
+
+  const themeToggleLabel =
+    language === 'pl'
+      ? theme === 'dark'
+        ? 'Przełącz na jasny motyw'
+        : 'Przełącz na ciemny motyw'
+      : language === 'ua'
+        ? theme === 'dark'
+          ? 'Перемкнути на світлу тему'
+          : 'Перемкнути на темну тему'
+        : language === 'ru'
+          ? theme === 'dark'
+            ? 'Переключить на светлую тему'
+            : 'Переключить на тёмную тему'
+          : legalCopy.themeToggle
 
   const sceneCards = useMemo(() => {
     const total = carouselCards.length
@@ -1301,6 +1328,11 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = language === 'ua' ? 'uk' : language
   }, [language])
+
+  useEffect(() => {
+    applyTheme(theme)
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+  }, [theme])
 
   useEffect(() => {
     const onScroll = () => setNavSolid(window.scrollY > 24)
@@ -1373,6 +1405,10 @@ function App() {
     setCookiesAccepted(true)
   }
 
+  const toggleTheme = () => {
+    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+  }
+
   const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!contactName.trim() || !contactPhone.trim() || !contactConsent) return
@@ -1428,6 +1464,19 @@ function App() {
               {copy.cta}
             </a>
 
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={themeToggleLabel ?? 'Toggle theme'}
+              aria-pressed={theme === 'light'}
+              onClick={toggleTheme}
+            >
+              <span className="theme-toggle__icon" aria-hidden="true">
+                {theme === 'dark' ? '☀' : '☾'}
+              </span>
+              <span className="theme-toggle__label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+
             <div className="lang-switcher">
               {languages.map((item) => (
                 <button key={item} className={`lang-btn ${item === language ? 'active' : ''}`} onClick={() => setLanguage(item)}>
@@ -1479,6 +1528,11 @@ function App() {
             </a>
 
             <div className="mobile-menu__langs">
+              <button type="button" className="mobile-menu__theme" onClick={toggleTheme} aria-label={themeToggleLabel ?? 'Toggle theme'}>
+                <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+                <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              </button>
+
               {languages.map((item) => (
                 <button
                   key={item}
